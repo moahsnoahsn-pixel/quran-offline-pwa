@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0E4D3A" />
+  <meta name="description" content="المصحف الشريف — تطبيق قرآن كريم متكامل يعمل بدون إنترنت: النص العثماني الكامل، صفحات المصحف، التفسير الميسر، بحث سريع، تلاوات صوتية قابلة للتحميل، أذكار الصباح والمساء وسبحة إلكترونية." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="المصحف الشريف" />
+  <title>المصحف الشريف — قرآن كريم بدون نت</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="./assets/icons/favicon.png" />
+  <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png" />
+  <link rel="stylesheet" href="./assets/fonts/fonts.css" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <!-- Splash Screen -->
+  <div id="splashScreen" class="splash-screen" role="status" aria-live="polite">
+    <img src="./assets/icons/icon-192.png" alt="شعار المصحف الشريف" class="splash-logo" />
+    <p class="splash-title">المصحف الشريف</p>
+    <p class="splash-sub">جارٍ تجهيز القرآن الكريم والتفسير للعمل بدون نت…</p>
+    <div class="splash-spinner"></div>
+  </div>
+
+  <!-- Mobile Sticky Top Header -->
+  <header class="mobile-header">
+    <div class="mobile-brand">
+      <img src="./assets/icons/icon-192.png" alt="المصحف الشريف" />
+      <span>المصحف الشريف</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:4px;">
+      <button id="mobileThemeBtn" class="btn-icon" aria-label="تبديل المظهر" title="تبديل المظهر">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+      </button>
+      <button class="btn-icon nav-trigger" data-view="settings" aria-label="الإعدادات" title="الإعدادات">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="app-shell">
+    <!-- Desktop Sidebar -->
+    <aside class="sidebar" aria-label="التنقل الرئيسي">
+      <div class="brand">
+        <img src="./assets/icons/icon-192.png" alt="شعار المصحف الشريف" />
+        <div class="brand-text">
+          <h1>المصحف الشريف</h1>
+          <span id="offlineStatusLabel"><i class="offline-dot"></i> جاهز بدون نت</span>
+        </div>
+      </div>
+
+      <nav class="nav-list">
+        <button class="nav-btn nav-trigger active" data-view="home" id="navHome">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          <span>الفهرس والسور</span>
+        </button>
+        <button class="nav-btn nav-trigger" data-view="reader" id="navReader">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+          <span>قراءة المصحف</span>
+        </button>
+        <button class="nav-btn nav-trigger" data-view="search" id="navSearch">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <span>البحث في القرآن</span>
+        </button>
+        <button class="nav-btn nav-trigger" data-view="audio" id="navAudio">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+          <span>التلاوات الصوتية</span>
+        </button>
+        <button class="nav-btn nav-trigger" data-view="azkar" id="navAzkar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          <span>الأذكار والسبحة</span>
+        </button>
+        <button class="nav-btn nav-trigger" data-view="khatma" id="navKhatma">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
+          <span>الختمة والعلامات</span>
+        </button>
+        <button class="nav-btn nav-trigger" data-view="settings" id="navSettings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/></svg>
+          <span>الإعدادات والتخزين</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="theme-pills" role="group" aria-label="اختر مظهر القراءة">
+          <button class="theme-pill" data-set-theme="light">فاتح</button>
+          <button class="theme-pill" data-set-theme="sepia">دافئ</button>
+          <button class="theme-pill" data-set-theme="dark">ليلي</button>
+        </div>
+        <button id="installAppBtnSidebar" class="btn btn-gold" style="display:none;width:100%;padding:9px 12px;font-size:0.84rem;">
+          تثبيت التطبيق على جهازك
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Dynamic Content -->
+    <main class="main-content">
+      <!-- ================= HOME / INDEX ================= -->
+      <section id="view-home" class="view-panel active" aria-label="فهرس القرآن الكريم">
+        <div id="heroResume" class="hero-resume"></div>
+        <div id="homeKhatmaStrip" class="card khatma-strip" role="button" tabindex="0" aria-label="فتح متابعة الختمة"></div>
+
+        <div class="index-toolbar">
+          <div class="segmented" role="tablist" aria-label="طريقة التصفح">
+            <button id="tabSurahs" class="active" data-index-tab="surahs">السور (١١٤)</button>
+            <button id="tabJuz" data-index-tab="juz">الأجزاء (٣٠)</button>
+            <button id="tabHomeBookmarks" data-index-tab="bookmarks">العلامات</button>
+          </div>
+          <div class="search-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input id="indexFilterInput" type="search" class="search-input" placeholder="ابحث باسم السورة أو رقمها…" />
+          </div>
+        </div>
+
+        <div id="indexContent"></div>
+      </section>
+
+      <!-- ================= READER (TEXT + 604-PAGE MUSHAF) ================= -->
+      <section id="view-reader" class="view-panel" aria-label="قارئ المصحف">
+        <div class="reader-toolbar">
+          <div class="reader-tb-group">
+            <button id="readerBackBtn" class="btn-icon" aria-label="العودة للفهرس" title="العودة للفهرس">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+            </button>
+            <button id="readerJumpBtn" class="reader-title-btn" title="الانتقال إلى سورة أو صفحة">
+              <span class="rt-surah" id="readerSurahLabel">الفاتحة</span>
+              <span class="rt-meta" id="readerMetaLabel">ص ١ • ج ١</span>
+            </button>
+          </div>
+
+          <div class="reader-tb-group">
+            <div class="segmented" aria-label="وضع العرض">
+              <button id="modeTextBtn" data-reader-mode="text">نص</button>
+              <button id="modePagesBtn" data-reader-mode="pages">صفحات</button>
+            </div>
+            <button id="fontMinusBtn" class="btn-icon" title="تصغير الخط" aria-label="تصغير الخط">أ-</button>
+            <button id="fontPlusBtn" class="btn-icon" title="تكبير الخط" aria-label="تكبير الخط">أ+</button>
+            <button id="readerPlayBtn" class="btn-icon" title="تشغيل تلاوة السورة" aria-label="تشغيل تلاوة السورة">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div id="readerBody"></div>
+      </section>
+
+      <!-- ================= SEARCH ================= -->
+      <section id="view-search" class="view-panel" aria-label="البحث في القرآن الكريم">
+        <div class="page-header">
+          <div>
+            <h2 class="page-title">البحث السريع</h2>
+            <p class="page-subtitle">ابحث في جميع آيات وسور القرآن الكريم بدون إنترنت وبدون الحاجة للتشكيل</p>
+          </div>
+        </div>
+
+        <div class="search-hero">
+          <div class="search-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input id="globalSearchInput" type="search" class="search-input" placeholder="مثال: الحمد لله، آية الكرسي، الصبر، توكل…" />
+          </div>
+          <div class="search-suggestions">
+            <button class="chip" data-suggest="الحمد لله">الحمد لله</button>
+            <button class="chip" data-suggest="الرحمن">الرحمن</button>
+            <button class="chip" data-suggest="لا إله إلا هو الحي القيوم">آية الكرسي</button>
+            <button class="chip" data-suggest="الصبر">الصبر</button>
+            <button class="chip" data-suggest="ربنا آتنا">ربنا آتنا</button>
+            <button class="chip" data-suggest="إن مع العسر">مع العسر يسراً</button>
+          </div>
+        </div>
+
+        <div id="searchStatus" style="font-size:0.88rem;color:var(--ink-muted);margin-bottom:12px;"></div>
+        <div id="searchResults"></div>
+      </section>
+
+      <!-- ================= AUDIO & OFFLINE DOWNLOADS ================= -->
+      <section id="view-audio" class="view-panel" aria-label="التلاوات الصوتية">
+        <div class="page-header">
+          <div>
+            <h2 class="page-title">التلاوات الصوتية</h2>
+            <p class="page-subtitle">اختر القارئ واستمع مباشرة، أو حمّل السور لتحفظها داخل جهازك بدون إنترنت</p>
+          </div>
+          <span id="audioCacheBadge" class="badge badge-gold">٠ سورة محفوظة</span>
+        </div>
+
+        <div id="reciterStrip" class="reciter-strip"></div>
+
+        <div class="index-toolbar">
+          <div class="segmented">
+            <button id="audioFilterAll" class="active" data-audio-filter="all">جميع السور</button>
+            <button id="audioFilterSaved" data-audio-filter="saved">المحفوظة أوفلاين</button>
+          </div>
+          <div class="search-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input id="audioSearchInput" type="search" class="search-input" placeholder="ابحث عن سورة…" />
+          </div>
+        </div>
+
+        <div id="audioSurahList"></div>
+      </section>
+
+      <!-- ================= AZKAR & TASBIH ================= -->
+      <section id="view-azkar" class="view-panel" aria-label="الأذكار والسبحة الإلكترونية">
+        <div class="page-header">
+          <div>
+            <h2 class="page-title">الأذكار والسبحة</h2>
+            <p class="page-subtitle">أذكار مأثورة وسبحة إلكترونية تعمل بالكامل بدون إنترنت</p>
+          </div>
+          <div class="segmented">
+            <button id="azkarModeList" class="active" data-azkar-mode="azkar">الأذكار والأدعية</button>
+            <button id="azkarModeTasbih" data-azkar-mode="tasbih">السبحة الإلكترونية</button>
+          </div>
+        </div>
+
+        <div id="azkarViewContent"></div>
+      </section>
+
+      <!-- ================= KHATMA & BOOKMARKS ================= -->
+      <section id="view-khatma" class="view-panel" aria-label="متابعة الختمة والعلامات المرجعية">
+        <div class="page-header">
+          <div>
+            <h2 class="page-title">الختمة والعلامات</h2>
+            <p class="page-subtitle">نظّم وردك اليومي وتابع تقدمك في المصحف واحفظ آياتك المفضلة</p>
+          </div>
+        </div>
+
+        <div id="khatmaPanel"></div>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;margin:26px 0 12px;">
+          <h3 style="margin:0;font-family:var(--font-display);font-size:1.45rem;">العلامات المرجعية</h3>
+          <span id="bookmarksCountBadge" class="badge">٠ علامة</span>
+        </div>
+        <div id="bookmarksList"></div>
+      </section>
+
+      <!-- ================= SETTINGS & OFFLINE STATUS ================= -->
+      <section id="view-settings" class="view-panel" aria-label="الإعدادات والتخزين">
+        <div class="page-header">
+          <div>
+            <h2 class="page-title">الإعدادات والعمل بدون نت</h2>
+            <p class="page-subtitle">خصص تجربة القراءة وتحقق من جاهزية البيانات المحفوظة على جهازك</p>
+          </div>
+        </div>
+        <div id="settingsBody"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="bottom-nav" aria-label="شريط التنقل السفلي">
+    <button class="nav-btn nav-trigger active" data-view="home">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+      <span>المصحف</span>
+    </button>
+    <button class="nav-btn nav-trigger" data-view="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      <span>البحث</span>
+    </button>
+    <button class="nav-btn nav-trigger" data-view="audio">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+      <span>الصوتيات</span>
+    </button>
+    <button class="nav-btn nav-trigger" data-view="azkar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+      <span>الأذكار</span>
+    </button>
+    <button class="nav-btn nav-trigger" data-view="khatma">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
+      <span>الختمة</span>
+    </button>
+  </nav>
+
+  <!-- Persistent Mini Audio Player -->
+  <div id="miniPlayer" class="mini-player" aria-label="مشغل التلاوة الصوتية">
+    <input id="mpSeek" type="range" min="0" max="1000" value="0" class="mini-player-seek" aria-label="شريط تقدم التلاوة" />
+    <div class="mini-player-inner">
+      <div class="mp-info">
+        <div class="mp-text" style="min-width:0;">
+          <div class="mp-title" id="mpTitle">سورة الفاتحة</div>
+          <div class="mp-sub" id="mpSub">مشاري راشد العفاسي</div>
+        </div>
+        <span id="mpOfflineBadge" class="badge badge-success" style="display:none;">أوفلاين</span>
+      </div>
+      <div class="mp-controls">
+        <span id="mpTime" class="mp-time">00:00 / 00:00</span>
+        <button id="mpPrevBtn" class="btn-icon" aria-label="السورة السابقة" title="السورة السابقة">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
+        </button>
+        <button id="mpPlayBtn" class="mp-play-btn" aria-label="تشغيل أو إيقاف">
+          <svg id="mpPlayIcon" viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><polygon points="7 4 20 12 7 20 7 4"/></svg>
+        </button>
+        <button id="mpNextBtn" class="btn-icon" aria-label="السورة التالية" title="السورة التالية">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/></svg>
+        </button>
+        <button id="mpCloseBtn" class="btn-icon" aria-label="إغلاق المشغل" title="إغلاق">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Sheet / Modal -->
+  <div id="sheetBackdrop" class="sheet-backdrop" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h3 id="sheetTitle">التفسير الميسر</h3>
+        <button id="sheetCloseBtn" class="btn-icon" aria-label="إغلاق">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="sheetBody" class="sheet-body"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
