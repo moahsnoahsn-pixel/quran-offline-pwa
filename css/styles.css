@@ -428,13 +428,19 @@ button:active:not(:disabled) {
 }
 .bottom-nav .nav-btn {
   flex-direction: column;
-  gap: 3px;
-  padding: 6px 8px;
-  font-size: 0.72rem;
+  gap: 2px;
+  padding: 6px 2px;
+  font-size: 0.68rem;
   width: auto;
   flex: 1;
+  min-width: 0;
   justify-content: center;
   border-radius: 12px;
+  white-space: nowrap;
+}
+.bottom-nav .nav-btn svg {
+  width: 20px;
+  height: 20px;
 }
 .bottom-nav .nav-btn.active {
   background: var(--primary-soft);
@@ -1535,6 +1541,242 @@ mark.hl {
   font-size: 0.92rem;
   color: #e3c474;
   font-weight: 600;
+}
+
+/* =====================================================================
+   Hadith View (40 Nawawi — Read, Reflect, MP3 + TTS)
+   ===================================================================== */
+.hadith-home-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px 20px;
+  margin-bottom: 18px;
+  border: 1px solid var(--border-gold);
+  background: linear-gradient(135deg, var(--surface) 0%, var(--gold-soft) 100%);
+  cursor: pointer;
+  flex-wrap: wrap;
+}
+.hadith-home-strip-body {
+  flex: 1;
+  min-width: 220px;
+}
+.hadith-home-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--gold);
+  margin-bottom: 4px;
+}
+.hadith-home-excerpt {
+  font-family: var(--font-display);
+  font-size: 1.08rem;
+  line-height: 1.75;
+  color: var(--ink);
+  margin: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.hadith-daily-card {
+  position: relative;
+  background: radial-gradient(circle at 12% 20%, rgba(212, 176, 92, 0.22), transparent 55%),
+              linear-gradient(135deg, #0e4d3a 0%, #093528 100%);
+  color: #faf4e6;
+  border-radius: var(--radius-lg);
+  padding: 24px 26px;
+  margin-bottom: 20px;
+  border: 1px solid rgba(212, 176, 92, 0.42);
+  box-shadow: var(--shadow-md);
+}
+[data-theme="dark"] .hadith-daily-card {
+  background: radial-gradient(circle at 12% 20%, rgba(212, 176, 92, 0.16), transparent 55%),
+              linear-gradient(135deg, #16372c 0%, #0e241d 100%);
+}
+.hadith-daily-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.hadith-daily-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  background: rgba(212, 176, 92, 0.2);
+  border: 1px solid rgba(212, 176, 92, 0.45);
+  color: #f3d78a;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.hadith-daily-title {
+  margin: 0 0 10px;
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+  line-height: 1.3;
+  color: #fff9eb;
+}
+.hadith-daily-text {
+  font-family: var(--font-quran);
+  font-size: clamp(1.18rem, 2.2vw, 1.42rem);
+  line-height: 2.05;
+  margin: 0 0 14px;
+  color: #f7f0df;
+}
+.hadith-daily-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 12px;
+  border-top: 1px solid rgba(250, 244, 230, 0.16);
+}
+.hadith-daily-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.hadith-daily-card .btn-outline-light {
+  background: rgba(255, 255, 255, 0.1);
+  color: #faf4e6;
+  border: 1px solid rgba(250, 244, 230, 0.28);
+  padding: 7px 14px;
+  font-size: 0.84rem;
+}
+.hadith-daily-card .btn-outline-light:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.hadith-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 18px 20px;
+  margin-bottom: 12px;
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.hadith-card:hover {
+  border-color: var(--border-gold);
+}
+.hadith-card.is-playing {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px var(--primary-soft), var(--shadow-sm);
+}
+.hadith-card.is-tts {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 2px var(--gold-soft), var(--shadow-sm);
+}
+.hadith-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.hadith-card-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.hadith-card-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.32rem;
+  line-height: 1.3;
+  color: var(--ink);
+}
+.hadith-card-sub {
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+  margin-top: 2px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.hadith-text {
+  font-family: var(--font-quran);
+  font-size: clamp(1.16rem, 2.2vw, 1.34rem);
+  line-height: 2.15;
+  color: var(--ink);
+  margin: 0 0 12px;
+  white-space: pre-line;
+}
+.hadith-topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.hadith-topic-tag {
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-muted);
+  color: var(--ink-secondary);
+  border: 1px solid var(--border);
+}
+.hadith-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 12px;
+  border-top: 1px dashed var(--border);
+}
+.hadith-actions .btn {
+  padding: 7px 12px;
+  font-size: 0.82rem;
+}
+.hadith-fav-btn.active {
+  color: var(--gold);
+  background: var(--gold-soft);
+  border-color: var(--border-gold);
+}
+.hadith-explanation-box {
+  margin-top: 12px;
+  padding: 14px 16px;
+  background: var(--surface-muted);
+  border-radius: var(--radius-sm);
+  border-right: 3px solid var(--gold);
+  font-size: 0.94rem;
+  line-height: 1.9;
+  color: var(--ink-secondary);
+  white-space: pre-line;
+}
+.hadith-credits {
+  margin-top: 22px;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+  font-size: 0.82rem;
+  line-height: 1.7;
+  color: var(--ink-muted);
+}
+.hadith-credits code {
+  font-family: ui-monospace, monospace;
+  font-size: 0.78rem;
+  direction: ltr;
+  unicode-bidi: embed;
+}
+.chip.active {
+  background: var(--primary);
+  color: var(--primary-contrast);
+  border-color: var(--primary);
 }
 
 /* =====================================================================

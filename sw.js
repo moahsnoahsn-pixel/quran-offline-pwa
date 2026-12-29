@@ -1,4 +1,4 @@
-const CACHE_VERSION = "quran-offline-v1.0.2";
+const CACHE_VERSION = "quran-offline-v1.1.0";
 const PAGES_CACHE = "quran-mushaf-pages-v1";
 
 const CORE_ASSETS = [
@@ -13,6 +13,7 @@ const CORE_ASSETS = [
   "./data/meta.json",
   "./data/quran.json",
   "./data/tafsir.json",
+  "./data/hadith.json",
   "./assets/fonts/fonts.css",
   "./assets/fonts/Iura6YBj_oCad4k1nzGBCw.woff2",
   "./assets/fonts/Iura6YBj_oCad4k1nzSBC45I.woff2",
