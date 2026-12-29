@@ -22,6 +22,7 @@ export const DEFAULT_STATE = {
     updatedAt: null
   },
   bookmarks: [], // { id, surah, ayah, page, note, createdAt }
+  hadithBookmarks: [], // [hadithNumber, ...]
   khatma: {
     active: true,
     days: 30,
@@ -46,6 +47,7 @@ export function loadState() {
       settings: { ...DEFAULT_STATE.settings, ...(parsed.settings || {}) },
       lastRead: { ...DEFAULT_STATE.lastRead, ...(parsed.lastRead || {}) },
       bookmarks: Array.isArray(parsed.bookmarks) ? parsed.bookmarks : [],
+      hadithBookmarks: Array.isArray(parsed.hadithBookmarks) ? parsed.hadithBookmarks : [],
       khatma: { ...DEFAULT_STATE.khatma, ...(parsed.khatma || {}) },
       tasbih: { ...DEFAULT_STATE.tasbih, ...(parsed.tasbih || {}) }
     };

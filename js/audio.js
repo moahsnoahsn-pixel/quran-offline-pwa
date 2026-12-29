@@ -35,7 +35,14 @@ export const RECITERS = [
   }
 ];
 
+export const HADITH_RECITER = {
+  id: "hadith-nafees",
+  name: "الشيخ أحمد النفيس",
+  style: "قراءة الأربعين النووية"
+};
+
 export function getReciter(id) {
+  if (id === HADITH_RECITER.id) return HADITH_RECITER;
   return RECITERS.find((r) => r.id === id) || RECITERS[0];
 }
 
@@ -45,12 +52,16 @@ export function getSurahAudioUrl(reciterId, surahNum) {
   return `https://download.quranicaudio.com/quran/${rec.path}/${padded}.mp3`;
 }
 
+export function getHadithAudioUrl(hadithNum) {
+  return `https://raw.githubusercontent.com/mahmoodhamdi/nawawi_40_hadith_app/main/assets/audio/audio_${hadithNum}.mp3`;
+}
+
 export class QuranAudioPlayer {
   constructor(callbacks = {}) {
     this.audio = new Audio();
     this.audio.preload = "metadata";
     this.cb = callbacks;
-    this.current = null; // { reciterId, surahNum, surahName, isOffline }
+    this.current = null; // { kind: 'surah'|'hadith', reciterId, surahNum, surahName, hadithNum, title, isOffline }
     this.blobUrl = null;
     this.downloads = new Map(); // key -> pct (0..100)
 
@@ -86,7 +97,31 @@ export class QuranAudioPlayer {
       src = getSurahAudioUrl(reciterId, surahNum);
     }
 
-    this.current = { reciterId, surahNum, surahName, isOffline };
+    this.current = { kind: "surah", reciterId, surahNum, surahName, isOffline };
+    this.audio.src = src;
+    this.emit("change");
+    try {
+      await this.audio.play();
+    } catch (err) {
+      this.emit("error", err);
+    }
+  }
+
+  async playHadith(hadithNum, title, remoteUrl = null) {
+    this.revokeBlob();
+    const reciterId = HADITH_RECITER.id;
+    const cached = await getCachedAudio(reciterId, hadithNum);
+    let src = "";
+    let isOffline = false;
+    if (cached && cached.blob) {
+      this.blobUrl = URL.createObjectURL(cached.blob);
+      src = this.blobUrl;
+      isOffline = true;
+    } else {
+      src = remoteUrl || getHadithAudioUrl(hadithNum);
+    }
+
+    this.current = { kind: "hadith", reciterId, hadithNum, title, isOffline };
     this.audio.src = src;
     this.emit("change");
     try {
@@ -119,15 +154,14 @@ export class QuranAudioPlayer {
     this.emit("stop");
   }
 
-  async downloadSurah(reciterId, surahNum, onProgress) {
-    const key = audioKey(reciterId, surahNum);
+  async _downloadToCache(reciterId, itemNum, url, onProgress) {
+    const key = audioKey(reciterId, itemNum);
     if (this.downloads.has(key)) return;
     this.downloads.set(key, 0);
     if (onProgress) onProgress(0);
     this.emit("download", { key, pct: 0 });
 
     try {
-      const url = getSurahAudioUrl(reciterId, surahNum);
       const res = await fetch(url, { mode: "cors" });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
@@ -150,16 +184,109 @@ export class QuranAudioPlayer {
       }
 
       const blob = new Blob(chunks, { type: "audio/mpeg" });
-      await saveCachedAudio(reciterId, surahNum, blob);
+      await saveCachedAudio(reciterId, itemNum, blob);
       this.downloads.delete(key);
       if (onProgress) onProgress(100);
-      this.emit("download-done", { key, reciterId, surahNum, size: blob.size });
+      this.emit("download-done", {
+        key,
+        reciterId,
+        surahNum: itemNum,
+        size: blob.size,
+        kind: reciterId === HADITH_RECITER.id ? "hadith" : "surah"
+      });
       return blob.size;
     } catch (err) {
       this.downloads.delete(key);
-      this.emit("download-error", { key, err });
+      this.emit("download-error", {
+        key,
+        err,
+        kind: reciterId === HADITH_RECITER.id ? "hadith" : "surah"
+      });
       throw err;
     }
+  }
+
+  async downloadSurah(reciterId, surahNum, onProgress) {
+    return this._downloadToCache(reciterId, surahNum, getSurahAudioUrl(reciterId, surahNum), onProgress);
+  }
+
+  async downloadHadith(hadithNum, remoteUrl = null, onProgress) {
+    return this._downloadToCache(
+      HADITH_RECITER.id,
+      hadithNum,
+      remoteUrl || getHadithAudioUrl(hadithNum),
+      onProgress
+    );
+  }
+}
+
+// =====================================================================
+// Browser Text-to-Speech (TTS) Helper for Offline/Zero-Data Hadith Reading
+// =====================================================================
+export class HadithSpeechReader {
+  constructor(onStateChange) {
+    this.supported = typeof window !== "undefined" && "speechSynthesis" in window;
+    this.onStateChange = onStateChange || (() => {});
+    this.activeId = null; // hadith number currently speaking
+    this.utterance = null;
+  }
+
+  pickArabicVoice() {
+    if (!this.supported) return null;
+    const voices = window.speechSynthesis.getVoices() || [];
+    return (
+      voices.find((v) => v.lang && v.lang.toLowerCase().startsWith("ar-eg")) ||
+      voices.find((v) => v.lang && v.lang.toLowerCase().startsWith("ar-sa")) ||
+      voices.find((v) => v.lang && v.lang.toLowerCase().startsWith("ar")) ||
+      null
+    );
+  }
+
+  speak(hadithNum, text) {
+    if (!this.supported) return false;
+    if (this.activeId === hadithNum) {
+      this.stop();
+      return true;
+    }
+    this.stop(true);
+    const cleaned = String(text || "").replace(/ﷺ/g, "صلى الله عليه وسلم");
+    const u = new SpeechSynthesisUtterance(cleaned);
+    u.lang = "ar-SA";
+    u.rate = 0.92;
+    const voice = this.pickArabicVoice();
+    if (voice) {
+      u.voice = voice;
+      u.lang = voice.lang;
+    }
+    this.activeId = hadithNum;
+    this.utterance = u;
+    u.onend = () => {
+      if (this.utterance === u) {
+        this.activeId = null;
+        this.utterance = null;
+        this.onStateChange(null);
+      }
+    };
+    u.onerror = () => {
+      if (this.utterance === u) {
+        this.activeId = null;
+        this.utterance = null;
+        this.onStateChange(null);
+      }
+    };
+    window.speechSynthesis.speak(u);
+    this.onStateChange(hadithNum);
+    return true;
+  }
+
+  stop(silent = false) {
+    if (!this.supported) return;
+    this.utterance = null;
+    this.activeId = null;
+    try {
+      window.speechSynthesis.cancel();
+    } catch {}
+    if (!silent) this.onStateChange(null);
   }
 }
 

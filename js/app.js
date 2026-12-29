@@ -13,7 +13,14 @@ import {
   clearCachedPages,
   formatBytes
 } from "./storage.js";
-import { RECITERS, getReciter, QuranAudioPlayer, formatTime } from "./audio.js";
+import {
+  RECITERS,
+  HADITH_RECITER,
+  getReciter,
+  QuranAudioPlayer,
+  HadithSpeechReader,
+  formatTime
+} from "./audio.js";
 
 // =====================================================================
 // Helpers
@@ -67,6 +74,7 @@ function haptic(ms = 18) {
 let QURAN = [];
 let TAFSIR = {};
 let META = { pages: [], juz: [] };
+let HADITH = [];
 let state = loadState();
 let currentView = "home";
 let indexTab = "surahs";
@@ -76,40 +84,61 @@ let highlightAyahKey = null; // "surah:ayah"
 let audioFilter = "all";
 let cachedAudioList = [];
 let cachedAudioSet = new Set();
+let cachedHadithAudioList = [];
+let cachedHadithAudioSet = new Set();
+let hadithFilter = "all";
+let hadithTopic = "all";
+let openHadithExplanations = new Set();
 let azkarMode = "azkar";
 let activeAzkarCat = "morning";
 let azkarProgress = {}; // "cat:idx" -> remaining/done count
 let deferredInstallPrompt = null;
 let swRegistration = null;
 
-// Audio Player
+// Browser TTS Reader for Hadith (works with zero data / offline)
+const speechReader = new HadithSpeechReader(() => {
+  if (currentView === "hadith") renderHadithList();
+});
+
+// Audio Player (handles both Quran surahs and Nawawi hadiths)
 const player = new QuranAudioPlayer({
   onEvent(type, payload) {
     if (type === "change" || type === "state" || type === "time") {
+      if (type === "change") speechReader.stop();
       updateMiniPlayer();
+      if (type === "change" && currentView === "hadith") renderHadithList();
     } else if (type === "stop") {
       document.body.classList.remove("has-player");
       $("#miniPlayer").classList.remove("visible");
+      if (currentView === "hadith") renderHadithList();
     } else if (type === "ended") {
-      // Auto-advance to next surah if available
-      if (player.current && player.current.surahNum < 114) {
+      if (player.current?.kind === "hadith") {
+        const nextNum = (player.current.hadithNum || 0) + 1;
+        const nextH = HADITH.find((h) => h.n === nextNum);
+        if (nextH) player.playHadith(nextH.n, nextH.title, nextH.audioUrl);
+      } else if (player.current && player.current.surahNum < 114) {
         const next = QURAN[player.current.surahNum]; // 0-indexed next
         if (next) player.playSurah(player.current.reciterId, next.n, next.name);
       }
     } else if (type === "error") {
-      showToast("تعذّر تشغيل التلاوة — تأكد من الاتصال أو حمّل السورة مسبقاً");
+      const label = player.current?.kind === "hadith" ? "الحديث" : "التلاوة";
+      showToast(`تعذّر تشغيل صوت ${label} — تأكد من الاتصال أو حمّل الملف مسبقاً`);
     } else if (type === "download") {
       const btn = document.querySelector(`[data-dl-key="${payload.key}"]`);
       if (btn) btn.textContent = `${toArNum(payload.pct)}%`;
     } else if (type === "download-done") {
-      showToast(`تم حفظ السورة للعمل بدون نت (${formatBytes(payload.size)})`);
+      const itemLabel = payload.kind === "hadith" ? "الحديث" : "السورة";
+      showToast(`تم حفظ صوت ${itemLabel} للعمل بدون نت (${formatBytes(payload.size)})`);
       refreshCachedAudio().then(() => {
         if (currentView === "audio") renderAudioView();
+        if (currentView === "hadith") renderHadithView();
         if (currentView === "settings") renderSettings();
       });
     } else if (type === "download-error") {
-      showToast("تعذّر تحميل السورة — تحقق من الاتصال بالإنترنت");
+      const itemLabel = payload.kind === "hadith" ? "الحديث" : "السورة";
+      showToast(`تعذّر تحميل صوت ${itemLabel} — تحقق من الاتصال بالإنترنت`);
       if (currentView === "audio") renderAudioView();
+      if (currentView === "hadith") renderHadithView();
     }
   }
 });
@@ -177,9 +206,18 @@ function navigate(view) {
     if (inp && !inp.value) setTimeout(() => inp.focus(), 60);
     renderSearchResults(inp ? inp.value : "");
   } else if (view === "audio") renderAudioView();
+  else if (view === "hadith") renderHadithView();
   else if (view === "azkar") renderAzkarView();
   else if (view === "khatma") renderKhatmaView();
   else if (view === "settings") renderSettings();
+}
+
+function getDailyHadith() {
+  if (!HADITH.length) return null;
+  const now = new Date();
+  const start = new Date(now.getFullYear(), 0, 0);
+  const dayOfYear = Math.floor((now - start) / 86400000);
+  return HADITH[dayOfYear % HADITH.length];
 }
 
 // =====================================================================
@@ -222,6 +260,34 @@ function renderHome() {
     </div>
     <span class="badge badge-gold">ص ${toArNum(kh.currentPage)} / ٦٠٤</span>
   `;
+
+  // Daily Hadith reflection strip
+  const dhStrip = $("#homeHadithStrip");
+  const dh = getDailyHadith();
+  if (dhStrip && dh) {
+    dhStrip.style.display = "flex";
+    dhStrip.innerHTML = `
+      <div class="hadith-home-strip-body">
+        <div class="hadith-home-kicker">حديث اليوم للتدبر والتذكير • ${escapeHtml(dh.title)}</div>
+        <p class="hadith-home-excerpt">${escapeHtml(dh.text)}</p>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-shrink:0;">
+        <button id="homeHadithPlayBtn" class="btn btn-gold" style="padding:7px 12px;font-size:0.82rem;">استماع</button>
+        <button id="homeHadithOpenBtn" class="btn btn-ghost" style="padding:7px 12px;font-size:0.82rem;">الأحاديث</button>
+      </div>
+    `;
+    $("#homeHadithPlayBtn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      player.playHadith(dh.n, dh.title, dh.audioUrl);
+    });
+    $("#homeHadithOpenBtn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      navigate("hadith");
+    });
+    dhStrip.onclick = () => navigate("hadith");
+  } else if (dhStrip) {
+    dhStrip.style.display = "none";
+  }
 
   renderIndexTabContent();
 }
@@ -799,8 +865,11 @@ function renderSearchResults(rawQuery) {
 // AUDIO & OFFLINE DOWNLOAD MANAGER
 // =====================================================================
 async function refreshCachedAudio() {
-  cachedAudioList = await listCachedAudio();
+  const all = await listCachedAudio();
+  cachedAudioList = all.filter((i) => i.reciterId !== HADITH_RECITER.id);
   cachedAudioSet = new Set(cachedAudioList.map((i) => i.key));
+  cachedHadithAudioList = all.filter((i) => i.reciterId === HADITH_RECITER.id);
+  cachedHadithAudioSet = new Set(cachedHadithAudioList.map((i) => i.key));
 }
 
 function updateMiniPlayer() {
@@ -810,8 +879,13 @@ function updateMiniPlayer() {
   document.body.classList.add("has-player");
 
   const rec = getReciter(player.current.reciterId);
-  $("#mpTitle").textContent = `سورة ${player.current.surahName}`;
-  $("#mpSub").textContent = rec.name;
+  if (player.current.kind === "hadith") {
+    $("#mpTitle").textContent = `الحديث ${toArNum(player.current.hadithNum)}: ${player.current.title}`;
+    $("#mpSub").textContent = rec.name;
+  } else {
+    $("#mpTitle").textContent = `سورة ${player.current.surahName}`;
+    $("#mpSub").textContent = rec.name;
+  }
   $("#mpOfflineBadge").style.display = player.current.isOffline ? "inline-flex" : "none";
 
   const paused = player.audio.paused;
@@ -1193,11 +1267,309 @@ function renderAzkarView() {
 }
 
 // =====================================================================
+// HADITH (40 NAWAWI — READ, REFLECT, MP3 + OFFLINE DOWNLOAD + TTS)
+// =====================================================================
+function toggleHadithBookmark(hadithNum) {
+  const idx = state.hadithBookmarks.indexOf(hadithNum);
+  if (idx >= 0) {
+    state.hadithBookmarks.splice(idx, 1);
+    showToast("تمت إزالة الحديث من المفضلة");
+  } else {
+    state.hadithBookmarks.unshift(hadithNum);
+    showToast("تم حفظ الحديث في المفضلة");
+  }
+  persist();
+}
+
+function getHadithTopTopics() {
+  const counts = new Map();
+  for (const h of HADITH) {
+    for (const tp of h.topics || []) {
+      counts.set(tp, (counts.get(tp) || 0) + 1);
+    }
+  }
+  return Array.from(counts.entries())
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 10)
+    .map(([name]) => name);
+}
+
+function startHadithTts(h) {
+  if (!speechReader.supported) {
+    showToast("المتصفح الحالي لا يدعم القراءة الصوتية الآلية — استخدم تشغيل MP3");
+    return;
+  }
+  // Stop MP3 audio so both never speak over each other
+  if (player.current && !player.audio.paused) {
+    player.audio.pause();
+  }
+  const speakingNow = speechReader.activeId === h.n;
+  const fullText = `${h.title}. ${h.text}`;
+  speechReader.speak(h.n, fullText);
+  if (!speakingNow) {
+    showToast("جارٍ القراءة الصوتية الآلية من الجهاز");
+  }
+}
+
+async function renderHadithView() {
+  await refreshCachedAudio();
+  const totalBytes = cachedHadithAudioList.reduce((acc, i) => acc + (i.size || 0), 0);
+  const badge = $("#hadithCacheBadge");
+  if (badge) {
+    badge.textContent = `${toArNum(cachedHadithAudioList.length)} حديث محفوظ (${formatBytes(totalBytes)})`;
+  }
+
+  renderHadithDailyCard();
+
+  $("#hadithFilterAll").classList.toggle("active", hadithFilter === "all");
+  $("#hadithFilterFav").classList.toggle("active", hadithFilter === "fav");
+  $("#hadithFilterSaved").classList.toggle("active", hadithFilter === "saved");
+
+  const topicsBar = $("#hadithTopicsBar");
+  if (topicsBar) {
+    const topics = getHadithTopTopics();
+    topicsBar.innerHTML = [
+      `<button class="chip ${hadithTopic === "all" ? "active" : ""}" data-hadith-topic="all">كل الموضوعات</button>`,
+      ...topics.map(
+        (tp) => `<button class="chip ${hadithTopic === tp ? "active" : ""}" data-hadith-topic="${escapeHtml(tp)}">${escapeHtml(tp)}</button>`
+      )
+    ].join("");
+    topicsBar.querySelectorAll("[data-hadith-topic]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        hadithTopic = btn.dataset.hadithTopic;
+        renderHadithView();
+      });
+    });
+  }
+
+  renderHadithList();
+}
+
+function renderHadithDailyCard() {
+  const box = $("#hadithDailyCard");
+  if (!box) return;
+  const dh = getDailyHadith();
+  if (!dh) {
+    box.style.display = "none";
+    return;
+  }
+  box.style.display = "block";
+  const isPlaying = player.current?.kind === "hadith" && player.current.hadithNum === dh.n;
+  const isTts = speechReader.activeId === dh.n;
+
+  box.innerHTML = `
+    <div class="hadith-daily-top">
+      <span class="hadith-daily-kicker">حديث اليوم للتدبر والتذكير • الحديث ${toArNum(dh.n)}</span>
+      <span style="font-size:0.8rem;color:rgba(250,244,230,0.78);">${escapeHtml(dh.source)}</span>
+    </div>
+    <h3 class="hadith-daily-title">${escapeHtml(dh.title)}</h3>
+    <p class="hadith-daily-text">${escapeHtml(dh.text)}</p>
+    <div class="hadith-daily-meta">
+      <span style="font-size:0.84rem;color:rgba(250,244,230,0.86);">${escapeHtml(dh.narrator)}</span>
+      <div class="hadith-daily-actions">
+        <button id="dhPlayBtn" class="btn btn-gold" style="padding:7px 14px;font-size:0.84rem;background:rgba(212,176,92,0.22);color:#fff6dc;border-color:rgba(212,176,92,0.55);">
+          ${isPlaying ? "يُتلى الآن" : "استماع (الشيخ أحمد النفيس)"}
+        </button>
+        <button id="dhTtsBtn" class="btn btn-outline-light">
+          ${isTts ? "إيقاف القراءة الآلية" : "قراءة آلية (بدون نت)"}
+        </button>
+        <button id="dhExplainBtn" class="btn btn-outline-light">الشرح والفوائد</button>
+      </div>
+    </div>
+  `;
+
+  $("#dhPlayBtn").addEventListener("click", () => {
+    player.playHadith(dh.n, dh.title, dh.audioUrl);
+  });
+  $("#dhTtsBtn").addEventListener("click", () => {
+    startHadithTts(dh);
+  });
+  $("#dhExplainBtn").addEventListener("click", () => {
+    openSheet(
+      `شرح الحديث ${toArNum(dh.n)}: ${dh.title}`,
+      `
+      <div class="sheet-ayah-box" style="font-size:1.2rem;line-height:2;text-align:right;">${escapeHtml(dh.text)}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
+        <span class="badge">${escapeHtml(dh.narrator)}</span>
+        <span class="badge badge-gold">${escapeHtml(dh.source)}</span>
+      </div>
+      <p class="sheet-tafsir-text" style="white-space:pre-line;">${escapeHtml(dh.explanation)}</p>
+      <div class="sheet-actions">
+        <button id="dhSheetPlay" class="btn btn-primary">استماع (MP3)</button>
+        <button id="dhSheetTts" class="btn btn-gold">قراءة آلية (TTS)</button>
+        <button id="dhSheetCopy" class="btn btn-ghost">نسخ الحديث والشرح</button>
+      </div>
+      `
+    );
+    $("#dhSheetPlay").addEventListener("click", () => {
+      player.playHadith(dh.n, dh.title, dh.audioUrl);
+      closeSheet();
+    });
+    $("#dhSheetTts").addEventListener("click", () => {
+      startHadithTts(dh);
+      closeSheet();
+    });
+    $("#dhSheetCopy").addEventListener("click", async () => {
+      await copyText(`${dh.title}\n\n${dh.text}\n\n[${dh.narrator} — ${dh.source}]\n\nشرح وفوائد:\n${dh.explanation}`);
+      showToast("تم نسخ الحديث مع الشرح");
+    });
+  });
+}
+
+function renderHadithList() {
+  const listEl = $("#hadithList");
+  if (!listEl) return;
+  if (!HADITH.length) {
+    listEl.innerHTML = `<div class="empty-state"><p>تعذّر تحميل بيانات الأحاديث النبوية حالياً.</p></div>`;
+    return;
+  }
+
+  const rawQ = ($("#hadithSearchInput")?.value || "").trim();
+  const qNorm = normalizeAr(rawQ);
+  const favSet = new Set(state.hadithBookmarks);
+
+  const filtered = HADITH.filter((h) => {
+    if (hadithFilter === "fav" && !favSet.has(h.n)) return false;
+    if (hadithFilter === "saved" && !cachedHadithAudioSet.has(audioKey(HADITH_RECITER.id, h.n))) return false;
+    if (hadithTopic !== "all" && !(h.topics || []).includes(hadithTopic)) return false;
+    if (qNorm) {
+      const hay = normalizeAr(`${h.n} ${h.title} ${h.narrator} ${h.source} ${h.text} ${(h.topics || []).join(" ")} ${h.explanation}`);
+      if (!hay.includes(qNorm) && String(h.n) !== rawQ) return false;
+    }
+    return true;
+  });
+
+  if (!filtered.length) {
+    const emptyMsg =
+      hadithFilter === "fav"
+        ? "لم تضف أي حديث للمفضلة بعد. اضغط على زر «مفضلة» في أي حديث لحفظه هنا."
+        : hadithFilter === "saved"
+          ? "لم تحمّل صوت أي حديث للعمل بدون إنترنت بعد."
+          : `لم يُعثر على حديث مطابق لـ "${escapeHtml(rawQ)}".`;
+    listEl.innerHTML = `<div class="empty-state"><p>${emptyMsg}</p></div>`;
+    return;
+  }
+
+  listEl.innerHTML = filtered
+    .map((h) => {
+      const k = audioKey(HADITH_RECITER.id, h.n);
+      const isSaved = cachedHadithAudioSet.has(k);
+      const dlPct = player.downloads.get(k);
+      const isPlaying = player.current?.kind === "hadith" && player.current.hadithNum === h.n;
+      const isTts = speechReader.activeId === h.n;
+      const isFav = favSet.has(h.n);
+      const isExpOpen = openHadithExplanations.has(h.n);
+
+      return `
+      <article class="hadith-card ${isPlaying ? "is-playing" : ""} ${isTts ? "is-tts" : ""}" data-hadith-card="${h.n}">
+        <div class="hadith-card-top">
+          <div class="hadith-card-title-wrap">
+            <div class="surah-num" style="width:38px;height:38px;font-size:0.86rem;"><span>${toArNum(h.n)}</span></div>
+            <div style="min-width:0;">
+              <h3 class="hadith-card-title">${escapeHtml(h.title)}</h3>
+              <div class="hadith-card-sub">
+                <span>${escapeHtml(h.narrator)}</span>
+                <span>•</span>
+                <span class="badge badge-gold" style="padding:1px 8px;font-size:0.72rem;">${escapeHtml(h.source)}</span>
+                ${isSaved ? `<span class="badge badge-success" style="padding:1px 8px;font-size:0.72rem;">صوت أوفلاين</span>` : ""}
+              </div>
+            </div>
+          </div>
+          <button class="btn btn-ghost hadith-fav-btn ${isFav ? "active" : ""}" style="padding:6px 10px;font-size:0.82rem;flex-shrink:0;" data-h-fav="${h.n}" title="${isFav ? "إزالة من المفضلة" : "إضافة للمفضلة"}">
+            ${isFav ? "★ مفضل" : "☆ مفضلة"}
+          </button>
+        </div>
+
+        <p class="hadith-text">${qNorm ? highlightMatch(h.text, qNorm) : escapeHtml(h.text)}</p>
+
+        ${
+          h.topics?.length
+            ? `<div class="hadith-topics">${h.topics.map((tp) => `<span class="hadith-topic-tag">${escapeHtml(tp)}</span>`).join("")}</div>`
+            : ""
+        }
+
+        <div class="hadith-actions">
+          <button class="btn ${isPlaying ? "btn-gold" : "btn-primary"}" data-h-play="${h.n}">
+            ${isPlaying ? "يُتلى الآن" : "استماع (MP3)"}
+          </button>
+          <button class="btn ${isTts ? "btn-gold" : "btn-ghost"}" data-h-tts="${h.n}">
+            ${isTts ? "إيقاف القراءة" : "قراءة آلية"}
+          </button>
+          ${
+            dlPct !== undefined
+              ? `<span class="dl-progress" data-dl-key="${k}">${toArNum(dlPct)}%</span>`
+              : isSaved
+                ? `<button class="btn btn-danger" data-h-del="${h.n}" title="حذف الصوت من الجهاز">حذف الصوت</button>`
+                : `<button class="btn btn-ghost" data-h-dl="${h.n}" data-dl-key="${k}">تحميل أوفلاين</button>`
+          }
+          <button class="btn btn-ghost" data-h-exp="${h.n}">${isExpOpen ? "إخفاء الشرح" : "الشرح والفوائد"}</button>
+          <button class="btn btn-ghost" data-h-copy="${h.n}">نسخ</button>
+        </div>
+
+        ${isExpOpen ? `<div class="hadith-explanation-box">${escapeHtml(h.explanation)}</div>` : ""}
+      </article>`;
+    })
+    .join("");
+
+  listEl.querySelectorAll("[data-h-fav]").forEach((b) => {
+    b.addEventListener("click", () => {
+      toggleHadithBookmark(Number(b.dataset.hFav));
+      renderHadithList();
+    });
+  });
+  listEl.querySelectorAll("[data-h-play]").forEach((b) => {
+    b.addEventListener("click", () => {
+      const h = HADITH.find((x) => x.n === Number(b.dataset.hPlay));
+      if (h) player.playHadith(h.n, h.title, h.audioUrl);
+    });
+  });
+  listEl.querySelectorAll("[data-h-tts]").forEach((b) => {
+    b.addEventListener("click", () => {
+      const h = HADITH.find((x) => x.n === Number(b.dataset.hTts));
+      if (h) startHadithTts(h);
+    });
+  });
+  listEl.querySelectorAll("[data-h-dl]").forEach((b) => {
+    b.addEventListener("click", () => {
+      if (!navigator.onLine) return showToast("يلزم اتصال بالإنترنت لتحميل صوت الحديث أول مرة");
+      const h = HADITH.find((x) => x.n === Number(b.dataset.hDl));
+      if (h) player.downloadHadith(h.n, h.audioUrl).catch(() => {});
+    });
+  });
+  listEl.querySelectorAll("[data-h-del]").forEach((b) => {
+    b.addEventListener("click", async () => {
+      const num = Number(b.dataset.hDel);
+      await deleteCachedAudio(HADITH_RECITER.id, num);
+      showToast(`تم حذف صوت الحديث ${toArNum(num)} من الجهاز`);
+      renderHadithView();
+    });
+  });
+  listEl.querySelectorAll("[data-h-exp]").forEach((b) => {
+    b.addEventListener("click", () => {
+      const num = Number(b.dataset.hExp);
+      if (openHadithExplanations.has(num)) openHadithExplanations.delete(num);
+      else openHadithExplanations.add(num);
+      renderHadithList();
+    });
+  });
+  listEl.querySelectorAll("[data-h-copy]").forEach((b) => {
+    b.addEventListener("click", async () => {
+      const h = HADITH.find((x) => x.n === Number(b.dataset.hCopy));
+      if (!h) return;
+      await copyText(`الحديث ${toArNum(h.n)}: ${h.title}\n\n${h.text}\n\n[${h.narrator} — ${h.source}]`);
+      showToast("تم نسخ الحديث");
+    });
+  });
+}
+
+// =====================================================================
 // SETTINGS & OFFLINE READINESS
 // =====================================================================
 async function renderSettings() {
   await refreshCachedAudio();
   const audioBytes = cachedAudioList.reduce((acc, i) => acc + (i.size || 0), 0);
+  const hadithAudioBytes = cachedHadithAudioList.reduce((acc, i) => acc + (i.size || 0), 0);
+  const totalAudioCount = cachedAudioList.length + cachedHadithAudioList.length;
   const pageCount = await getCachedPageCount();
   let quotaText = "غير متاح";
   if (navigator.storage && navigator.storage.estimate) {
@@ -1232,12 +1604,12 @@ async function renderSettings() {
     <div class="card settings-group">
       <h3 style="margin:0;font-family:var(--font-display);font-size:1.35rem;color:var(--primary);">حالة العمل بدون إنترنت (Offline)</h3>
       <div class="setting-row">
-        <div class="setting-label"><strong>القرآن الكريم والتفسير الميسر والأذكار</strong><span>١١٤ سورة • ٦,٢٣٦ آية • ٦٠٤ صفحات</span></div>
+        <div class="setting-label"><strong>القرآن والتفسير والأحاديث والأذكار</strong><span>١١٤ سورة • ٦,٢٣٦ آية • ${toArNum(HADITH.length || 42)} حديثاً نبوياً</span></div>
         <span class="badge badge-success">${swRegistration ? "✓ محفوظ بالكامل" : "متاح حالياً"}</span>
       </div>
       <div class="setting-row">
-        <div class="setting-label"><strong>التلاوات الصوتية المحفوظة</strong><span>${toArNum(cachedAudioList.length)} سورة (${formatBytes(audioBytes)})</span></div>
-        <button id="stClearAudioBtn" class="btn btn-danger" style="padding:7px 14px;font-size:0.84rem;" ${!cachedAudioList.length ? "disabled style='opacity:0.45'" : ""}>مسح الصوتيات</button>
+        <div class="setting-label"><strong>الصوتيات المحفوظة (تلاوات وأحاديث)</strong><span>${toArNum(cachedAudioList.length)} سورة (${formatBytes(audioBytes)}) • ${toArNum(cachedHadithAudioList.length)} حديث (${formatBytes(hadithAudioBytes)})</span></div>
+        <button id="stClearAudioBtn" class="btn btn-danger" style="padding:7px 14px;font-size:0.84rem;" ${!totalAudioCount ? "disabled style='opacity:0.45'" : ""}>مسح الصوتيات</button>
       </div>
       <div class="setting-row">
         <div class="setting-label"><strong>صور صفحات المصحف المحفوظة</strong><span>${toArNum(pageCount)} صفحة من ٦٠٤</span></div>
@@ -1280,7 +1652,7 @@ async function renderSettings() {
   });
   $("#stClearAudioBtn").addEventListener("click", async () => {
     await clearAllCachedAudio();
-    showToast("تم مسح جميع التلاوات المحفوظة");
+    showToast("تم مسح جميع الصوتيات المحفوظة");
     renderSettings();
   });
   $("#stClearPagesBtn").addEventListener("click", async () => {
@@ -1384,18 +1756,42 @@ function bindGlobalEvents() {
   $("#audioFilterSaved").addEventListener("click", () => { audioFilter = "saved"; renderAudioView(); });
   $("#audioSearchInput").addEventListener("input", () => renderAudioView());
 
-  // Mini player controls
+  // Hadith filters & search
+  $$("[data-hadith-filter]").forEach((b) => {
+    b.addEventListener("click", () => {
+      hadithFilter = b.dataset.hadithFilter;
+      renderHadithView();
+    });
+  });
+  let hadithSearchTimer = null;
+  const hSearch = $("#hadithSearchInput");
+  if (hSearch) {
+    hSearch.addEventListener("input", () => {
+      clearTimeout(hadithSearchTimer);
+      hadithSearchTimer = setTimeout(() => renderHadithList(), 120);
+    });
+  }
+
+  // Mini player controls (works for both Quran surahs and Nawawi hadiths)
   $("#mpPlayBtn").addEventListener("click", () => player.togglePlay());
   $("#mpCloseBtn").addEventListener("click", () => player.stop());
   $("#mpSeek").addEventListener("input", (e) => player.seek(Number(e.target.value) / 1000));
   $("#mpPrevBtn").addEventListener("click", () => {
-    if (player.current && player.current.surahNum > 1) {
+    if (!player.current) return;
+    if (player.current.kind === "hadith") {
+      const prevH = HADITH.find((h) => h.n === (player.current.hadithNum || 1) - 1);
+      if (prevH) player.playHadith(prevH.n, prevH.title, prevH.audioUrl);
+    } else if (player.current.surahNum > 1) {
       const prev = QURAN[player.current.surahNum - 2];
       player.playSurah(player.current.reciterId, prev.n, prev.name);
     }
   });
   $("#mpNextBtn").addEventListener("click", () => {
-    if (player.current && player.current.surahNum < 114) {
+    if (!player.current) return;
+    if (player.current.kind === "hadith") {
+      const nextH = HADITH.find((h) => h.n === (player.current.hadithNum || 1) + 1);
+      if (nextH) player.playHadith(nextH.n, nextH.title, nextH.audioUrl);
+    } else if (player.current.surahNum < 114) {
       const next = QURAN[player.current.surahNum];
       player.playSurah(player.current.reciterId, next.n, next.name);
     }
@@ -1436,14 +1832,19 @@ async function init() {
   bindGlobalEvents();
 
   try {
-    const [qRes, tRes, mRes] = await Promise.all([
+    const [qRes, tRes, mRes, hRes] = await Promise.all([
       fetch("./data/quran.json"),
       fetch("./data/tafsir.json"),
-      fetch("./data/meta.json")
+      fetch("./data/meta.json"),
+      fetch("./data/hadith.json").catch(() => null)
     ]);
     QURAN = await qRes.json();
     TAFSIR = await tRes.json();
     META = await mRes.json();
+    if (hRes && hRes.ok) {
+      const hData = await hRes.json();
+      HADITH = Array.isArray(hData.items) ? hData.items : [];
+    }
   } catch (err) {
     $(".splash-sub").textContent = "تعذّر تحميل ملفات المصحف، تأكد من تشغيل التطبيق عبر خادم محلي.";
     console.error(err);

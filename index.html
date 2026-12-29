@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0E4D3A" />
-  <meta name="description" content="المصحف الشريف — تطبيق قرآن كريم متكامل يعمل بدون إنترنت: النص العثماني الكامل، صفحات المصحف، التفسير الميسر، بحث سريع، تلاوات صوتية قابلة للتحميل، أذكار الصباح والمساء وسبحة إلكترونية." />
+  <meta name="description" content="المصحف الشريف — تطبيق قرآن كريم متكامل يعمل بدون إنترنت: النص العثماني الكامل، صفحات المصحف، التفسير الميسر، بحث سريع، تلاوات صوتية قابلة للتحميل، الأربعون النووية صوتاً وقراءة، أذكار الصباح والمساء وسبحة إلكترونية." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="المصحف الشريف" />
@@ -72,6 +72,10 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
           <span>الأذكار والسبحة</span>
         </button>
+        <button class="nav-btn nav-trigger" data-view="hadith" id="navHadith">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8"/><path d="M8 13h5"/></svg>
+          <span>الأحاديث النووية</span>
+        </button>
         <button class="nav-btn nav-trigger" data-view="khatma" id="navKhatma">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
           <span>الختمة والعلامات</span>
@@ -100,6 +104,7 @@
       <section id="view-home" class="view-panel active" aria-label="فهرس القرآن الكريم">
         <div id="heroResume" class="hero-resume"></div>
         <div id="homeKhatmaStrip" class="card khatma-strip" role="button" tabindex="0" aria-label="فتح متابعة الختمة"></div>
+        <div id="homeHadithStrip" class="card hadith-home-strip" style="display:none;"></div>
 
         <div class="index-toolbar">
           <div class="segmented" role="tablist" aria-label="طريقة التصفح">
@@ -215,6 +220,37 @@
         <div id="azkarViewContent"></div>
       </section>
 
+      <!-- ================= HADITH (40 NAWAWI — READ, REFLECT, MP3 + TTS) ================= -->
+      <section id="view-hadith" class="view-panel" aria-label="الأحاديث النبوية الشريفة">
+        <div class="page-header">
+          <div>
+            <h2 class="page-title">الأربعون النووية</h2>
+            <p class="page-subtitle">قراءة وتدبر بدون إنترنت مع الشرح والاستماع بصوت الشيخ أحمد النفيس أو القراءة الآلية</p>
+          </div>
+          <span id="hadithCacheBadge" class="badge badge-gold">٠ حديث محفوظ</span>
+        </div>
+
+        <div id="hadithDailyCard" class="hadith-daily-card"></div>
+
+        <div class="index-toolbar">
+          <div class="segmented" role="tablist" aria-label="تصفية الأحاديث">
+            <button id="hadithFilterAll" class="active" data-hadith-filter="all">الكل (٤٢)</button>
+            <button id="hadithFilterFav" data-hadith-filter="fav">المفضلة</button>
+            <button id="hadithFilterSaved" data-hadith-filter="saved">المحفوظة أوفلاين</button>
+          </div>
+          <div class="search-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input id="hadithSearchInput" type="search" class="search-input" placeholder="ابحث في نص الحديث أو العنوان أو الراوي…" />
+          </div>
+        </div>
+
+        <div id="hadithTopicsBar" class="search-suggestions" style="margin-bottom:16px;"></div>
+        <div id="hadithList"></div>
+        <div class="hadith-credits">
+          <strong>المصادر والحقوق:</strong> التلاوة الصوتية بصوت الشيخ أحمد النفيس (عبر مشروع <code>nawawi_40_hadith_app</code> برخصة MIT) • النص والشرح ومراجع التخريج من مجموعة الأربعين النووية (<code>sunnah.com</code>).
+        </div>
+      </section>
+
       <!-- ================= KHATMA & BOOKMARKS ================= -->
       <section id="view-khatma" class="view-panel" aria-label="متابعة الختمة والعلامات المرجعية">
         <div class="page-header">
@@ -259,6 +295,10 @@
     <button class="nav-btn nav-trigger" data-view="audio">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
       <span>الصوتيات</span>
+    </button>
+    <button class="nav-btn nav-trigger" data-view="hadith">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8"/><path d="M8 13h5"/></svg>
+      <span>الأحاديث</span>
     </button>
     <button class="nav-btn nav-trigger" data-view="azkar">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
